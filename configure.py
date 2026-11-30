@@ -163,6 +163,8 @@ def main():
         except UnicodeDecodeError:
             continue
         rendered = TOKEN.sub(lambda match: values[match[1]], original)
+        if relative.as_posix() == ".github/dependabot.yml":
+            rendered = rendered.replace("# after-configure ", "")
         rendered = re.sub(
             r"<!--delete-->.*?<!--/delete-->\n?",
             "",

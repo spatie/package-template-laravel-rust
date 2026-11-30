@@ -1,10 +1,11 @@
 version: 2
 updates:
-  - package-ecosystem: cargo
-    directory: /
-    schedule:
-      interval: weekly
-    labels: [dependencies]
+  # configure.py enables Cargo updates once Cargo.toml has been rendered.
+# after-configure   - package-ecosystem: cargo
+# after-configure     directory: /
+# after-configure     schedule:
+# after-configure       interval: weekly
+# after-configure     labels: [dependencies]
   - package-ecosystem: github-actions
     directory: /
     schedule:

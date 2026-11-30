@@ -60,6 +60,8 @@ class ConfigureTest(unittest.TestCase):
             re.findall(r"^## (.+)$", template_readme, re.MULTILINE),
             expected_headings,
         )
+        template_dependabot = (self.root / ".github/dependabot.yml").read_text()
+        self.assertNotRegex(template_dependabot, r"(?m)^  - package-ecosystem: cargo$")
         description = 'Work with "images" at C:\\photos: café'
         author = 'Zoë "Example"'
         result = self.configure(
@@ -102,6 +104,9 @@ class ConfigureTest(unittest.TestCase):
         self.assertIn(
             "${{ matrix.os }}", (self.root / ".github/workflows/ci.yml").read_text()
         )
+        dependabot = (self.root / ".github/dependabot.yml").read_text()
+        self.assertRegex(dependabot, r"(?m)^  - package-ecosystem: cargo$")
+        self.assertNotIn("# after-configure ", dependabot)
         for name in ("configure.py", "SKELETON.md", "tests/test_configure.py"):
             self.assertFalse((self.root / name).exists(), name)
         readme = (self.root / "README.md").read_text(encoding="utf-8")

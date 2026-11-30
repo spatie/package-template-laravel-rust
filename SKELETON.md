@@ -44,7 +44,7 @@ The template selects no database driver. Do not copy all the PHP skeleton's opti
 - CI tests the configurator, generates a sample, then checks stable Rust on Linux, macOS and Windows, MSRV 1.99.0 on Linux, and RustSec advisories.
 - Generated packages retain the same workflow; template-only steps are conditional on configure.py existing.
 - CI validates the package file list. It does not build a registry archive because the package uses a Git dependency and registry publication is disabled.
-- Dependabot checks Cargo and Actions weekly. Review dependency pins deliberately.
+- Dependabot checks Actions weekly. Configuration enables Cargo updates for the generated package, once its manifest contains real values instead of placeholders. Review dependency pins deliberately.
 
 Run the template tests before changing configuration:
 
