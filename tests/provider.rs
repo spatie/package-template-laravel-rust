@@ -35,15 +35,31 @@ async fn registers_package_defaults(app: Application) {
 }
 
 #[laravel::test]
-async fn application_configuration_overrides_package_defaults() {
+async fn environment_settings_reach_the_service() {
+    let enabled_key = "{{env_prefix}}_ENABLED";
+    let app = configure().with_env(enabled_key, "false").create();
+
+    app.get("/host").await.assert_ok().assert_see("disabled");
+}
+
+#[laravel::test]
+async fn application_configuration_overrides_environment_settings() {
     let app = configure()
+        .with_env("{{env_prefix}}_ENABLED", "false")
         .with_config(|config, _| {
-            config.set(Config { enabled: false });
+            config.section_mut::<Config>().enabled = true;
         })
         .create();
 
-    assert!(!app.config().section::<Config>().enabled);
-    app.get("/host").await.assert_ok().assert_see("disabled");
+    app.get("/host").await.assert_ok().assert_see("enabled");
+}
+
+#[laravel::test]
+#[should_panic(expected = "{{env_prefix}}_ENABLED")]
+fn malformed_environment_settings_stop_startup() {
+    configure()
+        .with_env("{{env_prefix}}_ENABLED", "not-a-boolean")
+        .create();
 }
 
 #[laravel::test]

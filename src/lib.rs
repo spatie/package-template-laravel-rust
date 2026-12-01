@@ -1,19 +1,14 @@
 #![doc = include_str!("../README.md")]
 
-use laravel::foundation::ServiceProvider;
+use laravel::{config::Section, foundation::ServiceProvider};
 use spatie_package_tools::Package;
 
 /// Package settings that applications can override during configuration.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Section)]
 pub struct Config {
     /// Whether the package is enabled.
+    #[env("{{env_prefix}}_ENABLED", default = true)]
     pub enabled: bool,
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self { enabled: true }
-    }
 }
 
 /// An injectable service initialized from the application's final package settings.
@@ -26,7 +21,9 @@ pub struct Service {
 /// Register the package's defaults and service with the application.
 pub fn service_provider() -> impl ServiceProvider {
     Package::new("{{package_name}}")
-        .config_defaults(Config::default())
+        .config(|config, env| {
+            config.discover(env!("CARGO_CRATE_NAME"), env);
+        })
         .register(|app| {
             app.singleton(async |app| {
                 Ok(Service {
