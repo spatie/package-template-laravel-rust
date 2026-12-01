@@ -36,9 +36,8 @@ async fn registers_package_defaults(app: Application) {
 
 #[laravel::test]
 async fn environment_settings_reach_the_service() {
-    let app = configure()
-        .with_env("{{env_prefix}}_ENABLED", "false")
-        .create();
+    let enabled_key = "{{env_prefix}}_ENABLED";
+    let app = configure().with_env(enabled_key, "false").create();
 
     app.get("/host").await.assert_ok().assert_see("disabled");
 }
