@@ -16,9 +16,24 @@ impl Default for Config {
     }
 }
 
-/// Register the package's defaults with the application.
+/// An injectable service initialized from the application's final package settings.
+#[derive(Debug)]
+pub struct Service {
+    /// Whether the service is enabled.
+    pub enabled: bool,
+}
+
+/// Register the package's defaults and service with the application.
 pub fn service_provider() -> impl ServiceProvider {
-    Package::new("{{package_name}}").config_defaults(Config::default())
+    Package::new("{{package_name}}")
+        .config_defaults(Config::default())
+        .register(|app| {
+            app.singleton(async |app| {
+                Ok(Service {
+                    enabled: app.config().section::<Config>().enabled,
+                })
+            });
+        })
 }
 
 #[cfg(doctest)]

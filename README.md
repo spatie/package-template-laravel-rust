@@ -24,7 +24,7 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Rust 1.99+ and `laravel-rust =0.1.0` from crates.io. Package-tools is pinned to a reviewed commit in its public Git repository. Use a path dependency during development:
+Requires Rust 1.99+, `laravel-rust =0.1.0` and `spatie-laravel-package-tools 0.1.1` from crates.io. Use a path dependency during development:
 
 ```toml
 [dependencies]
@@ -40,7 +40,7 @@ For another repository, use a Git dependency pinned to a reviewed commit. Regist
 # #[tokio::main]
 # async fn main() {
 use laravel::{Application, config::Env};
-use {{crate_import}}::{Config, service_provider};
+use {{crate_import}}::{Config, Service, service_provider};
 
 let app = Application::configure()
     .replace_env(Env::default())
@@ -50,6 +50,7 @@ let app = Application::configure()
     .create();
 
 assert!(app.config().section::<Config>().enabled);
+assert!(app.resolve::<Service>().await.enabled);
 # }
 ```
 
@@ -64,7 +65,7 @@ cargo test --locked --all-targets --all-features
 cargo test --locked --doc --all-features
 ```
 
-See [all quality checks](https://github.com/{{owner}}/{{repository}}/blob/main/docs/testing.md). The README and Markdown guides are tested by rustdoc, including setup on hidden `# ` lines.
+See [all quality checks](https://github.com/{{owner}}/{{repository}}/blob/main/docs/testing.md). Native Laravel tests send requests through a host route to verify defaults, configuration overrides and service replacements. The README and Markdown guides are tested by rustdoc, including setup on hidden `# ` lines.
 
 ## Changelog
 
