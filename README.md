@@ -24,7 +24,7 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Rust 1.99+, `laravel-rust =0.1.0` and `spatie-laravel-package-tools 0.1.1` from crates.io. Use a path dependency during development:
+Requires Rust 1.99+, `laravel-rust =0.1.0` and `spatie-laravel-package-tools 0.1.2` from crates.io. Use a path dependency during development:
 
 ```toml
 [dependencies]
@@ -55,6 +55,8 @@ assert!(app.resolve::<Service>().await.enabled);
 ```
 
 See the [usage guide](https://github.com/{{owner}}/{{repository}}/blob/main/docs/usage.md).
+
+The provider discovers its derived `Config` section before application configuration. Set `{{env_prefix}}_ENABLED=false` to disable the example service, or override individual fields with `config.section_mut::<Config>()` in `with_config`. Invalid environment values stop startup. Application service bindings still take precedence over the package singleton.
 
 The example runs inside an application's async runtime; rustdoc supplies a hidden Tokio entry point. Real applications can keep their normal environment loading instead of `replace_env(Env::default())`.
 

@@ -141,6 +141,7 @@ def main():
     values["crate_name"] = "spatie-laravel-" + values["package_name"]
     values["repository"] = "laravel-" + values["package_name"] + "-rust"
     values["crate_import"] = "spatie_" + values["package_name"].replace("-", "_")
+    values["env_prefix"] = values["package_name"].upper().replace("-", "_")
     values["year"] = str(datetime.date.today().year)
     values["author"] = f"{values['author_name']} <{values['author_email']}>"
     for name, value in list(values.items()):
