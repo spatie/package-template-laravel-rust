@@ -93,8 +93,11 @@ class ConfigureTest(unittest.TestCase):
         )
         self.assertEqual(manifest["edition"], "2024")
         self.assertEqual(manifest["rust-version"], "1.99")
+        self.assertEqual(
+            cargo["dependencies"]["spatie-laravel-package-tools"], "0.1.1"
+        )
         self.assertIn(
-            "use spatie_photo_tools::{Config, service_provider}",
+            "use spatie_photo_tools::{Config, Service, service_provider}",
             (self.root / "tests/provider.rs").read_text(),
         )
         self.assertIn("title: v1\n", (self.root / "docs/_index.md").read_text())

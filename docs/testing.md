@@ -35,4 +35,12 @@ cargo audit
 
 CI runs stable checks on Linux, macOS and Windows, and the MSRV and audit checks on Linux. An audit requires access to the RustSec advisory database.
 
-The integration tests boot a real application, verify provider defaults and check that an application override wins. No database, external service or GitHub token is required. Keep Cargo.lock committed after configuration. Packaging only lists the intended files; Git dependencies are not prepared for registry publication.
+## Test application
+
+`tests/provider.rs` follows Laravel's [package testing setup](https://laravel.com/rust/docs/packages#testing-packages). Its `configure()` helper returns an `ApplicationBuilder` using `for_testing(env!("CARGO_MANIFEST_DIR"))`, registers the package provider and adds a host-owned `/host` route that injects `Service`. `create()` builds a fresh application for each `#[laravel::test(app = create)]` test.
+
+The routed requests verify that the service receives package defaults and final application configuration. Separate cases replace the package binding through `with_services` and swap it with `app.swap` before a request. Configuration assertions alone would miss a service initialized before application overrides ran.
+
+For a test with custom settings, use `#[laravel::test]` without an `Application` argument and build from `configure().with_config(...).create()` inside the test. Keep shared application setup in these helpers; do not share a booted application across tests. When tests span multiple files, move the helpers into `tests/common/mod.rs` and pass `common::create` to the macro.
+
+No database, external service or GitHub token is required. Keep Cargo.lock committed after configuration. Packaging lists the intended files without publishing; `publish = false` remains enabled.
