@@ -50,7 +50,7 @@ jobs:
       - name: Configure template sample
         if: hashFiles('configure.py') != ''
         run: |
-          python configure.py --defaults --no-check
+          python configure.py --defaults --no-check --no-github
           cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all -- --check
@@ -79,7 +79,7 @@ jobs:
       - name: Configure template sample
         if: hashFiles('configure.py') != ''
         run: |
-          python3 configure.py --defaults --no-check
+          python3 configure.py --defaults --no-check --no-github
           cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
       - run: cargo +1.99.0 test --locked --all-targets --all-features
@@ -104,7 +104,7 @@ jobs:
       - name: Configure template sample
         if: hashFiles('configure.py') != ''
         run: |
-          python3 configure.py --defaults --no-check
+          python3 configure.py --defaults --no-check --no-github
           cargo generate-lockfile
       - uses: Swatinem/rust-cache@v2
       - run: cargo install cargo-audit --locked
