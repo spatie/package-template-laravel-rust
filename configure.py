@@ -49,6 +49,11 @@ def main():
         action="store_true",
         help="Skip running Cargo checks after configuration",
     )
+    parser.add_argument(
+        "--no-github",
+        action="store_true",
+        help="Skip GitHub repository setup (offline/CI)",
+    )
     fields = [
         (
             "package_name",
@@ -189,11 +194,20 @@ def main():
     print(
         "Registry publication remains disabled. Review the sample provider and configuration."
     )
+    github_status = 0
+    if args.no_github:
+        print(
+            "GitHub setup skipped. Run python3 scripts/setup-github.py when ready; see README.md for remaining release steps."
+        )
+    else:
+        github_status = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/setup-github.py")], cwd=ROOT
+        ).returncode
     if args.no_check:
         print(
             "Checks skipped. Run cargo generate-lockfile, then the commands in docs/testing.md."
         )
-        return 0
+        return github_status
     commands = [
         ["cargo", "generate-lockfile"],
         ["cargo", "fmt", "--all", "--", "--check"],
@@ -216,7 +230,7 @@ def main():
     print(
         "Cargo checks passed. CI also checks rustdoc, MSRV, packaging and security advisories."
     )
-    return 0
+    return github_status
 
 
 if __name__ == "__main__":

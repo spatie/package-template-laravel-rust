@@ -1,6 +1,8 @@
 """Test configuration through its command-line interface, without requiring Cargo."""
 
 import contextlib
+import copy
+import importlib.util
 import io
 import json
 import os
@@ -30,9 +32,15 @@ class ConfigureTest(unittest.TestCase):
             ignore=shutil.ignore_patterns("target", "__pycache__", ".git", ".amp"),
         )
 
-    def configure(self, *arguments, answers=None):
+    def configure(self, *arguments, answers=None, github=False):
         return subprocess.run(
-            [sys.executable, str(self.root / "configure.py"), "--no-check", *arguments],
+            [
+                sys.executable,
+                str(self.root / "configure.py"),
+                "--no-check",
+                *([] if github else ["--no-github"]),
+                *arguments,
+            ],
             cwd=self.directory.name,
             input=answers,
             capture_output=True,
@@ -48,6 +56,181 @@ class ConfigureTest(unittest.TestCase):
             for path in self.root.rglob("*")
             if path.is_file()
         }
+
+    def test_default_configuration_attempts_github_and_prints_remaining_steps(self):
+        result = self.configure("--defaults", github=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("GitHub setup incomplete:", result.stderr)
+        self.assertIn("scripts/setup-github.py again", result.stdout)
+        self.assertIn(
+            "https://crates.io/crates/spatie-laravel-skeleton/settings", result.stdout
+        )
+        self.assertIn("workflow: release.yml; environment: release", result.stdout)
+        self.assertTrue((self.root / "scripts/setup-github.py").exists())
+        self.assertTrue((self.root / ".github/workflows/release.yml").exists())
+
+    def test_generated_github_setup_creates_verifies_and_preserves_protections(self):
+        result = self.configure("--defaults")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        spec = importlib.util.spec_from_file_location(
+            "setup_github", self.root / "scripts/setup-github.py"
+        )
+        setup = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(setup)
+        valid = {
+            "can_admins_bypass": False,
+            "deployment_branch_policy": {
+                "protected_branches": False,
+                "custom_branch_policies": True,
+            },
+            "protection_rules": [
+                {
+                    "type": "required_reviewers",
+                    "reviewers": [{"type": "User", "reviewer": {"id": 483853}}],
+                }
+            ],
+        }
+        policy = {"total_count": 1, "branch_policies": [{"name": "v*", "type": "tag"}]}
+        cases = (
+            "missing",
+            "existing",
+            "bypass",
+            "reviewer",
+            "extra-policy",
+            "branch-policy",
+            "refused",
+            "wrong-origin",
+        )
+        for case in cases:
+            with self.subTest(case=case):
+                state = {
+                    "repo": {
+                        "full_name": setup.REPOSITORY,
+                        "has_discussions": False,
+                        "has_projects": True,
+                        "has_wiki": True,
+                    },
+                    "environment": None
+                    if case in {"missing", "refused"}
+                    else copy.deepcopy(valid),
+                    "policies": copy.deepcopy(policy),
+                }
+                if case == "bypass":
+                    state["environment"]["can_admins_bypass"] = True
+                if case == "reviewer":
+                    state["environment"]["protection_rules"][0]["reviewers"][0][
+                        "reviewer"
+                    ]["id"] = 42
+                if case == "extra-policy":
+                    state["policies"]["total_count"] = 2
+                if case == "branch-policy":
+                    state["policies"]["branch_policies"][0]["type"] = "branch"
+                original = copy.deepcopy(state)
+
+                def run(command, **kwargs):
+                    status, data, error = 0, None, ""
+                    if command[0] == "git":
+                        remote = (
+                            "git@github.com:"
+                            + (
+                                "spatie/wrong"
+                                if case == "wrong-origin"
+                                else setup.REPOSITORY
+                            )
+                            + ".git"
+                        )
+                        return subprocess.CompletedProcess(command, 0, remote, "")
+                    method, path = command[3:5]
+                    body = json.loads(kwargs["input"]) if kwargs.get("input") else None
+                    if path.endswith("/deployment-branch-policies"):
+                        if method == "POST":
+                            state["policies"] = {
+                                "total_count": 1,
+                                "branch_policies": [body],
+                            }
+                        data = state["policies"]
+                    elif path.endswith("/environments/release"):
+                        if method == "PUT":
+                            if case == "refused":
+                                status, error = (
+                                    1,
+                                    "gh: Resource not accessible (HTTP 403)",
+                                )
+                            else:
+                                state["environment"] = {
+                                    **body,
+                                    "protection_rules": [
+                                        {
+                                            "type": "required_reviewers",
+                                            "reviewers": [
+                                                {
+                                                    "type": r["type"],
+                                                    "reviewer": {"id": r["id"]},
+                                                }
+                                                for r in body["reviewers"]
+                                            ],
+                                        }
+                                    ],
+                                }
+                        data = state["environment"]
+                        if data is None and not status:
+                            status, error = 1, "gh: Not Found (HTTP 404)"
+                    else:
+                        if method == "PATCH":
+                            state["repo"].update(body)
+                        data = state["repo"]
+                    return subprocess.CompletedProcess(
+                        command, status, json.dumps(data), error
+                    )
+
+                with (
+                    patch.object(setup.shutil, "which", return_value="gh"),
+                    patch.object(setup.subprocess, "run", side_effect=run),
+                    contextlib.redirect_stdout(io.StringIO()) as output,
+                    contextlib.redirect_stderr(io.StringIO()) as error,
+                ):
+                    status = setup.main()
+                    if case in {"missing", "existing"}:
+                        self.assertEqual(status, 0, error.getvalue())
+                        self.assertEqual(
+                            state["environment"]["can_admins_bypass"], False
+                        )
+                        self.assertEqual(
+                            state["environment"]["deployment_branch_policy"],
+                            valid["deployment_branch_policy"],
+                        )
+                        self.assertEqual(
+                            state["environment"]["protection_rules"],
+                            valid["protection_rules"],
+                        )
+                        self.assertEqual(state["policies"], policy)
+                        self.assertEqual(
+                            state["repo"],
+                            {
+                                "full_name": setup.REPOSITORY,
+                                "has_discussions": True,
+                                "has_projects": False,
+                                "has_wiki": False,
+                            },
+                        )
+                        configured = copy.deepcopy(state)
+                        self.assertEqual(setup.main(), 0)
+                        self.assertEqual(state, configured)
+                    else:
+                        self.assertEqual(status, 1)
+                        self.assertEqual(state["environment"], original["environment"])
+                        self.assertEqual(state["policies"], original["policies"])
+                    self.assertIn(
+                        f"https://crates.io/crates/{setup.CRATE}/settings",
+                        output.getvalue(),
+                    )
+                    self.assertIn(
+                        "workflow: release.yml; environment: release", output.getvalue()
+                    )
+                    if case == "wrong-origin":
+                        self.assertEqual(state, original)
+                    if case == "refused":
+                        self.assertIn("HTTP 403", error.getvalue())
 
     def test_configures_metadata_imports_docs_and_cleanup(self):
         expected_headings = [
@@ -136,7 +319,9 @@ class ConfigureTest(unittest.TestCase):
             readme,
         )
         self.assertNotIn("img.shields.io", readme)
-        self.assertNotIn("crates.io/crates", readme)
+        self.assertIn(
+            "https://crates.io/crates/spatie-laravel-photo-tools/settings", readme
+        )
         self.assertNotIn("SPATIE_GITHUB_TOKEN", readme)
         self.assertIn("No GitHub token is needed", readme)
         self.assertIn(
