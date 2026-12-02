@@ -1,14 +1,20 @@
 """Test configuration through its command-line interface, without requiring Cargo."""
 
+import contextlib
+import io
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import tomllib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+from urllib.error import URLError
 
 TEMPLATE = Path(__file__).resolve().parents[1]
 
@@ -107,6 +113,15 @@ class ConfigureTest(unittest.TestCase):
         self.assertIn(
             "${{ matrix.os }}", (self.root / ".github/workflows/ci.yml").read_text()
         )
+        release = (self.root / ".github/workflows/release.yml").read_text()
+        self.assertIn("CRATE_NAME: 'spatie-laravel-photo-tools'", release)
+        self.assertIn("${{ steps.auth.outputs.token }}", release)
+        self.assertFalse((self.root / ".github/workflows/release.yml.stub").exists())
+        self.assertFalse((TEMPLATE / ".github/workflows/release.yml").exists())
+        self.assertIn(
+            "repository owner `example-org`, repository name `laravel-photo-tools-rust`",
+            (self.root / "docs/releasing.md").read_text(),
+        )
         dependabot = (self.root / ".github/dependabot.yml").read_text()
         self.assertRegex(dependabot, r"(?m)^  - package-ecosystem: cargo$")
         self.assertNotIn("# after-configure ", dependabot)
@@ -145,6 +160,124 @@ class ConfigureTest(unittest.TestCase):
         self.assertLess(readme.rindex(description), readme.index("## Support us"))
         for name, value in self.snapshot().items():
             self.assertNotRegex(value, rb"\{\{[a-z_]+\}\}", name)
+
+    def test_generated_release_guard_accepts_only_next_stable_patch_on_main(self):
+        result = self.configure("--defaults")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        workflow = (self.root / ".github/workflows/release.yml").read_text()
+        guard = textwrap.dedent(
+            workflow.split("python3 - <<'PY'\n", 1)[1].split("          PY\n", 1)[0]
+        )
+        manifest_path = self.root / "Cargo.toml"
+        manifest = manifest_path.read_text().replace("publish = false\n", "")
+        crate_name = tomllib.loads(manifest)["package"]["name"]
+
+        def git(*arguments):
+            return subprocess.run(
+                ["git", *arguments], cwd=self.root, check=True, capture_output=True
+            )
+
+        git("init", "-b", "main")
+        git(
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "--allow-empty",
+            "-m",
+            "Main",
+        )
+        git("remote", "add", "origin", str(self.root))
+        git("checkout", "-b", "side")
+        git(
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "--allow-empty",
+            "-m",
+            "Off main",
+        )
+        git("checkout", "main")
+        environment = {
+            "CRATE_NAME": crate_name,
+            "GITHUB_EVENT_NAME": "push",
+            "GITHUB_REF_TYPE": "tag",
+            "GITHUB_REF_NAME": "v1.4.10",
+            "GITHUB_REPOSITORY": "example-org/example-rust",
+        }
+        versions = [{"num": num} for num in ("1.4.8", "2.0.0-rc.1", "1.4.9", "1.3.99")]
+
+        def validate(
+            version="1.4.10",
+            *,
+            overrides=None,
+            registry=None,
+            error=None,
+            disabled=False,
+        ):
+            manifest_path.write_text(
+                manifest.replace('version = "0.1.0"', f'version = "{version}"')
+            )
+            if disabled:
+                manifest_path.write_text(
+                    manifest_path.read_text().replace(
+                        "[package]\n", "[package]\npublish = false\n"
+                    )
+                )
+            response = io.BytesIO(
+                json.dumps(
+                    {"versions": versions if registry is None else registry}
+                ).encode()
+            )
+            with (
+                contextlib.chdir(self.root),
+                patch.dict(os.environ, {**environment, **(overrides or {})}),
+                patch(
+                    "urllib.request.urlopen", return_value=response, side_effect=error
+                ),
+                contextlib.redirect_stdout(io.StringIO()) as output,
+            ):
+                exec(compile(guard, "release.yml", "exec"), {})
+            return output.getvalue()
+
+        self.assertIn(f"Validated {crate_name} 1.4.10 on main", validate())
+        for version in (
+            "1.4.9",
+            "1.4.11",
+            "1.5.0",
+            "2.0.0",
+            "1.4.10-rc.1",
+            "1.4.10+build",
+            "01.4.10",
+        ):
+            with self.subTest(version=version), self.assertRaises(SystemExit):
+                validate(version, overrides={"GITHUB_REF_NAME": f"v{version}"})
+        for overrides in (
+            {"GITHUB_EVENT_NAME": "workflow_dispatch"},
+            {"GITHUB_REF_TYPE": "branch"},
+            {"GITHUB_REF_NAME": "1.4.10"},
+            {"GITHUB_REF_NAME": "v1.4.11"},
+            {"CRATE_NAME": "another-crate"},
+        ):
+            with self.subTest(overrides=overrides), self.assertRaises(SystemExit):
+                validate(overrides=overrides)
+        for registry in (
+            [],
+            [{"num": "2.0.0-rc.1"}],
+            [{"num": "1.4.10", "yanked": True}],
+        ):
+            with self.subTest(registry=registry), self.assertRaises(SystemExit):
+                validate(registry=registry)
+        with self.assertRaisesRegex(SystemExit, "publication is disabled"):
+            validate(disabled=True)
+        with self.assertRaises(URLError):
+            validate(error=URLError("registry unavailable"))
+        git("checkout", "side")
+        with self.assertRaises(subprocess.CalledProcessError):
+            validate()
 
     def test_configures_longest_package_name(self):
         result = self.configure("--defaults", "--package-name", "a" * 49)
