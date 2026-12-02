@@ -177,6 +177,9 @@ def main():
     tomllib.loads(changes.get(ROOT / "Cargo.toml", (ROOT / "Cargo.toml").read_text()))
     for path, rendered in changes.items():
         path.write_text(rendered, encoding="utf-8", newline="\n")
+    (ROOT / ".github/workflows/release.yml.stub").rename(
+        ROOT / ".github/workflows/release.yml"
+    )
     for name in REMOVE:
         (ROOT / name).unlink(missing_ok=True)
 
