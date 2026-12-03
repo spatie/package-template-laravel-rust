@@ -25,7 +25,7 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Rust 1.99+, `laravel-rust >=0.1.0, <1.0` and `spatie-laravel-package-tools >=0.1.4, <1.0` from crates.io. Use a path dependency during development:
+Requires Rust 1.99+, `laravel-rust >=0.1.0, <1.0` and `spatie-laravel-package-tools >=0.1.5, <1.0` from crates.io. Use a path dependency during development:
 
 ```toml
 [dependencies]

@@ -3,7 +3,7 @@ title: Installation
 weight: 3
 ---
 
-Requires Rust 1.99+, `laravel-rust >=0.1.0, <1.0` and `spatie-laravel-package-tools >=0.1.4, <1.0` from crates.io. Registry publication of this package is disabled.
+Requires Rust 1.99+, `laravel-rust >=0.1.0, <1.0` and `spatie-laravel-package-tools >=0.1.5, <1.0` from crates.io. Registry publication of this package is disabled.
 
 For local development:
 

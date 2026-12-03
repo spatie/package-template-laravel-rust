@@ -1,6 +1,6 @@
 #![doc = include_str!("../README.md")]
 
-use laravel::{config::Section, foundation::ServiceProvider};
+use laravel::config::Section;
 use spatie_package_tools::Package;
 
 /// Package settings that applications can override during configuration.
@@ -19,7 +19,7 @@ pub struct Service {
 }
 
 /// Register the package's defaults and service with the application.
-pub fn service_provider() -> impl ServiceProvider {
+pub fn service_provider() -> Package {
     Package::new("{{package_name}}")
         .config(|config, env| {
             config.discover(env!("CARGO_CRATE_NAME"), env);
