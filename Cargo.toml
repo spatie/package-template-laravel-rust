@@ -18,8 +18,8 @@ include = ["/src/", "/tests/", "!/tests/**/__pycache__/**", "!/tests/**/*.pyc", 
 name = "{{crate_import}}"
 
 [dependencies]
-laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false }
-spatie-laravel-package-tools = "0.1.2"
+laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false }
+spatie-laravel-package-tools = ">=0.1.4, <1.0"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
