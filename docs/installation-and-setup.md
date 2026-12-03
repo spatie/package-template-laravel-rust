@@ -3,14 +3,14 @@ title: Installation
 weight: 3
 ---
 
-Requires Rust 1.99+, `laravel-rust =0.1.0` and `spatie-laravel-package-tools 0.1.2` from crates.io. Registry publication of this package is disabled.
+Requires Rust 1.99+, `laravel-rust >=0.1.0, <1.0` and `spatie-laravel-package-tools >=0.1.4, <1.0` from crates.io. Registry publication of this package is disabled.
 
 For local development:
 
 ```toml
 [dependencies]
 {{crate_name}} = { path = "../{{repository}}" }
-laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false }
+laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false }
 ```
 
 For a different repository, use a Git dependency with a reviewed revision:

@@ -25,12 +25,12 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Rust 1.99+, `laravel-rust =0.1.0` and `spatie-laravel-package-tools 0.1.2` from crates.io. Use a path dependency during development:
+Requires Rust 1.99+, `laravel-rust >=0.1.0, <1.0` and `spatie-laravel-package-tools >=0.1.4, <1.0` from crates.io. Use a path dependency during development:
 
 ```toml
 [dependencies]
 {{crate_name}} = { path = "../{{repository}}" }
-laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false }
+laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false }
 ```
 
 For another repository, use a Git dependency pinned to a reviewed commit. Registry publication is disabled with `publish = false`. No GitHub token is needed for the template's public dependencies. See [installation and setup](docs/installation-and-setup.md).
