@@ -38,7 +38,7 @@ Follow Laravel's [package development guide](https://laravel.com/rust/docs/packa
 
 ## Adding migrations
 
-Enable package-tools' `database` feature and add embedded migrations with `.migrations(...)`.
+Require Package Tools 0.1.6 or newer, enable its `database` feature, and add embedded migrations with `.migrations(spatie_package_tools::migrations!("database/migrations"))`. This expression macro works on Laravel Rust 0.1 and 0.2; Laravel 0.2's native macro uses module-level declarations instead.
 Keep returning `Package` so applications can register `service_provider().without_migrations()`
 when they own the schema. Do not register bundled migrations manually inside `.register(...)`,
 because those hooks are not affected by the opt-out.
