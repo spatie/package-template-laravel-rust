@@ -38,7 +38,7 @@ Add commands with `.command::<Command>()`, routes with `.routes(...)`, embedded 
 
 Keep the provider's return type as `Package`. Applications can then call `service_provider().without_migrations()` to skip all bundled migrations, including future additions, while retaining other registrations. Add bundled migrations through `.migrations(...)`, not manual registration hooks, so the opt-out covers them. Keep auto-registration on by default and document that applications opting out must supply missing schema, including auxiliary tables.
 
-The template selects no database driver. Do not copy all the PHP skeleton's optional resources into every package.
+The template selects no database driver. Do not copy all the PHP skeleton's optional resources into every package. When adding Laravel 0.3 database APIs, require `laravel-rust >=0.3.0, <1.0` and Package Tools `>=0.1.8, <1.0` with its `database` feature. Use `laravel::db::Transaction<'_>`, `Connection` and `Row`, not the removed `Any*` types or `laravel::db::sqlx`. Follow [Adding migrations](docs/usage.md#adding-migrations) and update the compatibility matrix to the new minimum.
 
 `tests/provider.rs` uses native `configure()` / `create()` helpers with `for_testing` and `#[laravel::test]`. A host-owned route injects the service, testing default settings, final application configuration, application binding overrides and test-time swaps.
 
@@ -50,6 +50,7 @@ When porting a PHP package, preserve its model and queued-job replacement points
 - README and recursive Markdown guides participate in rustdoc tests through build.rs. Hidden `# ` lines supply executable setup.
 - Use lists rather than wide tables. Do not add compatibility or parity pages.
 - CI tests the configurator, generates a sample, then checks stable Rust on Linux, macOS and Windows, MSRV 1.99.0 on Linux, and RustSec advisories.
+- Laravel compatibility CI tests 0.1.0, 0.2.0, 0.3.0 and the latest release. Older framework jobs pin a compatible Package Tools version, and every job verifies that Cargo resolved only the requested framework version.
 - Generated packages retain the same workflow; template-only steps are conditional on configure.py existing.
 - CI validates the package file list, including nested test helpers and fixtures but excluding Python bytecode. Registry publication remains disabled with `publish = false`.
 - Dependabot checks Actions weekly. Configuration enables Cargo updates for the generated package, once its manifest contains real values instead of placeholders. Review dependency pins deliberately.

@@ -38,7 +38,10 @@ Follow Laravel's [package development guide](https://laravel.com/rust/docs/packa
 
 ## Adding migrations
 
-Require Package Tools 0.1.6 or newer, enable its `database` feature, and add embedded migrations with `.migrations(spatie_package_tools::migrations!("database/migrations"))`. This expression macro works on Laravel Rust 0.1 and 0.2; Laravel 0.2's native macro uses module-level declarations instead.
+For Laravel Rust 0.3 database packages, require `laravel-rust >=0.3.0, <1.0` and `spatie-laravel-package-tools >=0.1.8, <1.0`, enable package-tools' `database` feature, and let the application select its driver. Add embedded migrations with `.migrations(spatie_package_tools::migrations!("database/migrations"))`. This package-tools macro remains an expression; Laravel's native macro uses a module-level declaration, `laravel::db::migrations!(fn migrations = "database/migrations");`.
+
+Migration functions import `laravel::db::Transaction` and use the signature `pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()>`. Laravel 0.3 removed `AnyTransaction`, `AnyConnection`, `AnyRow` and `laravel::db::sqlx`; use `Transaction`, `Connection`, `Row` and the types re-exported directly from `laravel::db`. The old generic `Transaction` cannot share this signature, so database packages using these APIs need the 0.3 minimum rather than claiming 0.1 compatibility. Read the installed framework's `docs/upgrade.md` and Laravel's [upgrade instructions](https://laravel.com/rust/docs/upgrading) when changing framework versions.
+
 Keep returning `Package` so applications can register `service_provider().without_migrations()`
 when they own the schema. Do not register bundled migrations manually inside `.register(...)`,
 because those hooks are not affected by the opt-out.
