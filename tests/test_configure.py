@@ -399,6 +399,35 @@ class ConfigureTest(unittest.TestCase):
         for name, value in self.snapshot().items():
             self.assertNotRegex(value, rb"\{\{[a-z_]+\}\}", name)
 
+    def test_framework_guard_rejects_duplicate_or_wrong_framework_versions(self):
+        workflow = (self.root / ".github/workflows/laravel-compatibility.yml").read_text()
+        guard = textwrap.dedent(
+            workflow.split("<<'PY'\n", 1)[1].split("          PY\n", 1)[0]
+        )
+        metadata = self.root / "metadata.json"
+        for versions, succeeds in [
+            (["0.3.0"], True),
+            (["0.1.0", "0.3.0"], False),
+            (["0.2.0"], False),
+            ([], False),
+        ]:
+            with self.subTest(versions=versions):
+                metadata.write_text(
+                    json.dumps({
+                        "packages": [
+                            {"name": "laravel-rust", "version": version}
+                            for version in versions
+                        ] + [{"name": "other-package", "version": "1.0.0"}]
+                    })
+                )
+                result = subprocess.run(
+                    [sys.executable, "-c", guard, str(metadata), "0.3.0"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode == 0, succeeds, result.stderr)
+
     def test_generated_release_guard_accepts_only_next_stable_patch_on_main(self):
         result = self.configure("--defaults")
         self.assertEqual(result.returncode, 0, result.stderr)
