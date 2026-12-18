@@ -4,6 +4,7 @@ All notable changes to `{{crate_name}}` will be documented in this file.
 
 ## Unreleased
 
+- Start new packages with Package Tools 0.1.10, Laravel Rust 0.3 or later, and `Package<Config>` providers so nested packages retain distinct identities on Laravel Rust 0.4.
 - Test Laravel Rust 0.4 explicitly in generated packages while retaining older framework support, and use Package Tools 0.1.9 for database packages.
 - Test Laravel 0.1, 0.2 and 0.3 explicitly alongside the latest release, and reject duplicate framework versions in compatibility jobs.
 - Document Laravel 0.3 database types and the Package Tools 0.1.8 minimum for new database packages.

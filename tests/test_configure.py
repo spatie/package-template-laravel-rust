@@ -336,8 +336,8 @@ class ConfigureTest(unittest.TestCase):
         )
         self.assertEqual(manifest["edition"], "2024")
         self.assertEqual(manifest["rust-version"], "1.99")
-        self.assertEqual(cargo["dependencies"]["laravel"]["version"], ">=0.1.0, <1.0")
-        self.assertEqual(cargo["dependencies"]["spatie-laravel-package-tools"], ">=0.1.5, <1.0")
+        self.assertEqual(cargo["dependencies"]["laravel"]["version"], ">=0.3.0, <1.0")
+        self.assertEqual(cargo["dependencies"]["spatie-laravel-package-tools"], ">=0.1.10, <1.0")
         self.assertIn(
             "use spatie_photo_tools::{Config, Service, service_provider}",
             (self.root / "tests/provider.rs").read_text(),
@@ -378,7 +378,7 @@ class ConfigureTest(unittest.TestCase):
         self.assertNotIn("SPATIE_GITHUB_TOKEN", readme)
         self.assertIn("No GitHub token is needed", readme)
         self.assertIn(
-            'Package::new("photo-tools")', (self.root / "src/lib.rs").read_text()
+            'Package::<Config>::new("photo-tools")', (self.root / "src/lib.rs").read_text()
         )
         self.assertIn(
             '#[env("PHOTO_TOOLS_ENABLED", default = true)]',
