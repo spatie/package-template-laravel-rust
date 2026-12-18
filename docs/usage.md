@@ -28,7 +28,7 @@ assert!(!app.resolve::<Service>().await.enabled);
 
 `replace_env(Env::default())` isolates the example from local environment files. A real application can use its normal environment loading.
 
-`service_provider()` returns `spatie_package_tools::Package`, which implements the native `ServiceProvider` trait. Package defaults run before application overrides. The `Service` singleton reads the final settings when first resolved. Handlers can request it with `Inject<Service>`, and applications can replace it in `with_services` or use `app.swap` in tests.
+`service_provider()` returns `spatie_package_tools::Package<Config>`, which implements the native `ServiceProvider` trait. The package's own `Config` type gives the provider a distinct identity when another provider registers it on Laravel Rust 0.4. Reuse that type wherever this package is constructed; another package must use its own type. Package defaults run before application overrides. The `Service` singleton reads the final settings when first resolved. Handlers can request it with `Inject<Service>`, and applications can replace it in `with_services` or use `app.swap` in tests.
 
 `Config` derives `laravel::config::Section`. The provider calls `config.discover(env!("CARGO_CRATE_NAME"), env)` in its config hook, opting this package into native section discovery. Set `{{env_prefix}}_ENABLED=false` in the application's environment to disable the example service. Missing values keep the default `true`; malformed booleans stop startup instead of silently reverting to the default. Application `with_config` callbacks run afterward and can change individual fields as shown above.
 
@@ -38,11 +38,11 @@ Follow Laravel's [package development guide](https://laravel.com/rust/docs/packa
 
 ## Adding migrations
 
-For Laravel Rust 0.3 and 0.4 database packages, require `laravel-rust >=0.3.0, <1.0` and `spatie-laravel-package-tools >=0.1.9, <1.0`, enable package-tools' `database` feature, and let the application select its driver. Package Tools 0.1.9 accepts both framework versions' migration macros. Add embedded migrations with `.migrations(spatie_package_tools::migrations!("database/migrations"))`. This package-tools macro remains an expression; Laravel's native macro uses a module-level declaration, `laravel::db::migrations!(fn migrations = "database/migrations");`.
+For database packages, enable package-tools' `database` feature and let the application select its driver. Package Tools 0.1.10 supports Laravel Rust 0.3 and 0.4 migrations. Add embedded migrations with `.migrations(spatie_package_tools::migrations!("database/migrations"))`. This package-tools macro remains an expression; Laravel's native macro uses a module-level declaration, `laravel::db::migrations!(fn migrations = "database/migrations");`.
 
 Migration functions import `laravel::db::Transaction` and use the signature `pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()>`. Laravel 0.3 removed `AnyTransaction`, `AnyConnection`, `AnyRow` and `laravel::db::sqlx`; use `Transaction`, `Connection`, `Row` and the types re-exported directly from `laravel::db`. The old generic `Transaction` cannot share this signature, so database packages using these APIs need the 0.3 minimum rather than claiming 0.1 compatibility. Read the installed framework's `docs/upgrade.md` and Laravel's [upgrade instructions](https://laravel.com/rust/docs/upgrading) when changing framework versions.
 
-Keep returning `Package` so applications can register `service_provider().without_migrations()`
+Keep returning `Package<Config>` so applications can register `service_provider().without_migrations()`
 when they own the schema. Do not register bundled migrations manually inside `.register(...)`,
 because those hooks are not affected by the opt-out.
 

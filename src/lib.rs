@@ -19,8 +19,8 @@ pub struct Service {
 }
 
 /// Register the package's defaults and service with the application.
-pub fn service_provider() -> Package {
-    Package::new("{{package_name}}")
+pub fn service_provider() -> Package<Config> {
+    Package::<Config>::new("{{package_name}}")
         .config(|config, env| {
             config.discover(env!("CARGO_CRATE_NAME"), env);
         })
